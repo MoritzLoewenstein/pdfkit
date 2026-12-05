@@ -28,6 +28,11 @@ Installation uses the [npm](http://npmjs.org/) package manager. Just type the fo
 
 This fork is ESM-only. Use `import`; CommonJS `require()` is not supported.
 
+For development, use the Node and pnpm versions pinned in `package.json`
+(`engines.node` and `devEngines.packageManager`). CI and `.agents/setup` read
+those pins. Run `.agents/setup` in an orb, then `pnpm run dev`, `pnpm run build`,
+or `pnpm run test:coverage`.
+
 ## Features
 
 - Vector graphics
@@ -87,7 +92,7 @@ For more, see the [examples](examples/README.md) and the [Getting Started guide]
 
 Import the package with your browser bundler, fetch font bytes with `fetch`, and
 use `toBlob(doc)` after `doc.end()`. No Node.js polyfills or `blob-stream` are needed.
-Run `npm run dev` in this repository and open `/playground/` to try the editable playground.
+Run `pnpm run dev` in this repository and open `/playground/` to try the editable playground.
 
 ## Documentation
 

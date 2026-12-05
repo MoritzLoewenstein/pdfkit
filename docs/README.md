@@ -1,16 +1,17 @@
 # PDFKit Guide
 
 The website and PDF guide are generated from the Markdown files in this
-directory. From the repository root, use Node.js 22.13 or later and run:
+directory. From the repository root, use the Node and pnpm versions pinned in
+`package.json` and run:
 
 ```sh
-npm ci
-npm run docs
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run docs
+pnpm run dev
 ```
 
 Open the root page on the Vite dev server to go to `/docs/index.html`.
-`npm run pdf-guide` writes `public/docs/guide.pdf` and `npm run website` builds
+`pnpm run pdf-guide` writes `public/docs/guide.pdf` and `pnpm run website` builds
 the HTML, styles and preview images in `public/docs/`. Neither command needs a
 prior library build or ImageMagick. Keep these generated files out of commits.
 
@@ -41,8 +42,8 @@ for untrusted code.
 
 The [Pages workflow](../.github/workflows/pages.yml) builds and deploys the site
 from `main`. The homepage redirects to `/docs/index.html`, and the docs sidebar
-links to `/playground/`. To build the same static site locally, run `npm run docs`
-before `npm run playground:build`; the output is in `dist-playground/`.
+links to `/playground/`. To build the same static site locally, run `pnpm run docs`
+before `pnpm run playground:build`; the output is in `dist-playground/`.
 
 To set up the public site, select **GitHub Actions** as the source in
 **Settings → Pages**. Set the custom domain to `pdfkit.moritzloewenstein.com`
