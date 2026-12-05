@@ -29,9 +29,11 @@ Installation uses the [npm](http://npmjs.org/) package manager. Just type the fo
 This fork is ESM-only. Use `import`; CommonJS `require()` is not supported.
 
 For development, use the Node and pnpm versions pinned in `package.json`
-(`engines.node` and `devEngines.packageManager`). CI and `.agents/setup` read
-those pins. Run `.agents/setup` in an orb, then `pnpm run dev`, `pnpm run build`,
-or `pnpm run test:coverage`.
+(`devEngines.runtime` and `devEngines.packageManager`). Orb setup and non-matrix
+workflows read those pins; library CI tests Node 24 and 26. The `engines.node`
+range describes published package compatibility, not the development pin.
+Run `.agents/setup` in an orb, then `pnpm run dev`, `pnpm run build`, or
+`pnpm run test:coverage`.
 
 ## Features
 

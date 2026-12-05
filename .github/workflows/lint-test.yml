@@ -10,18 +10,28 @@ jobs:
   build:
     runs-on: ubuntu-26.04
 
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [24.x, 26.x]
+
     steps:
       - uses: actions/checkout@v7.0.1
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version-file: package.json
+          node-version: ${{ matrix.node-version }}
 
       - name: Install pinned pnpm
         run: npm install --global "pnpm@$(node -p 'require("./package.json").devEngines.packageManager.version')"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Verify test runtime
+        env:
+          EXPECTED_NODE: ${{ matrix.node-version }}
+        run: pnpm exec node -e 'if (process.versions.node.split(".")[0] + ".x" !== process.env.EXPECTED_NODE) throw new Error(`Unexpected test runtime ${process.version}`); console.log(`Testing with ${process.version}`)'
 
       - name: Run Biome
         run: pnpm run biome:ci
