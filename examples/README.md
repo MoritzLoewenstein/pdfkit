@@ -1,6 +1,6 @@
 # Running the PDFKit examples
 
-Install dependencies and run `npm run build` from the repository root before
+Install dependencies and run `pnpm run build` from the repository root before
 running the Node examples. They import the built package by name. For example,
 `node examples/png.js` writes `png.pdf` to your current directory. Run the
 top-level feature examples from a scratch directory to keep the checked-in PDFs
@@ -11,14 +11,14 @@ From the repository root, run `node examples/quickstart/simple_node.js` to colle
 the PDF as bytes or `node examples/quickstart/simple_node_stream.js` to stream it
 to a file. Both write their output in `examples/quickstart/`.
 
-Run `npm run dev` and open `/playground/` for the editable playground, or choose
+Run `pnpm run dev` and open `/playground/` for the editable playground, or choose
 **Fixed preview** for the non-editable browser example. Edit the first call to
 `text()` and wait for the preview to update, then reload to check that your changes
 are restored. A JavaScript error is shown below the editor without discarding the
 last successful PDF.
 
-Run `npm run playground:build` to build both pages into `dist-playground/`, or
-`npm run playground:preview` to serve that static build locally.
+Run `pnpm run playground:build` to build both pages into `dist-playground/`, or
+`pnpm run playground:preview` to serve that static build locally.
 
 Playground code runs in your browser on the page's origin. Only run code you
 trust. `PDFDocument`, `toBlob`, `fontData` (Roboto Mono Regular),
