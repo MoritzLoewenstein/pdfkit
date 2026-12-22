@@ -37,6 +37,41 @@ describe('EmbeddedFont', () => {
   });
 
   describe('embed', () => {
+    test('escapes a font name in subset and complete font dictionaries', () => {
+      const font = create(globalThis.ROBOTO_DATA);
+      Object.defineProperty(font, 'postscriptName', { value: 'A/B#%\n\0é' });
+      const doc = new PDFDocument({
+        ...globalThis.DEFAULT_OPTIONS,
+        fontData: font,
+      });
+      const data = logData(doc);
+      doc.text('Hello');
+      doc.initForm({ embedFonts: true });
+      doc.formText('field', 10, 10, 100, 20);
+      doc.end();
+      const names = data
+        .filter((s) => typeof s === 'string')
+        .join('\n')
+        .match(/^\/(?:FontName|BaseFont) .+$/gm);
+      expect(names).toHaveLength(6);
+      for (const name of names)
+        expect(name).toMatch(/\/(?:[A-Z]{6}\+)?A#2FB#23#25#0A__$/);
+    });
+
+    test('scales the missing glyph to thousandths of an em and omits CIDSet in PDF/UA', () => {
+      const doc = new PDFDocument({
+        ...globalThis.DEFAULT_OPTIONS,
+        fontData: globalThis.ROBOTO_DATA,
+        tagged: true,
+        subset: 'PDF/UA',
+      });
+      doc.text('A中B');
+      doc.end();
+      const descendant = doc._font.ref().data.DescendantFonts[0].data;
+      expect(descendant.W[1][0]).toBe(443.359375);
+      expect(descendant.FontDescriptor.data.CIDSet).toBeUndefined();
+    });
+
     test('sets BaseName based on font id and postscript name', () => {
       const document = new PDFDocument(globalThis.DEFAULT_OPTIONS);
       const font = PDFFontFactory.open(
@@ -56,6 +91,21 @@ describe('EmbeddedFont', () => {
   });
 
   describe('toUnicodeMap', () => {
+    test('keeps ligature mappings together in one hex string', () => {
+      const doc = new PDFDocument(globalThis.DEFAULT_OPTIONS);
+      const font = PDFFontFactory.open(
+        doc,
+        globalThis.ROBOTO_DATA,
+        undefined,
+        'F1',
+      );
+      font.encode('fish flow');
+      const data = logData(doc);
+      font.toUnicodeCmap();
+      expect(uint8ArrayToString(data[3])).toContain('<00660069>');
+      expect(uint8ArrayToString(data[3])).toContain('<0066006c>');
+    });
+
     test('bfrange lines should not cross highcode boundary', () => {
       const doc = new PDFDocument({
         ...globalThis.DEFAULT_OPTIONS,

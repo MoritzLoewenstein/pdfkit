@@ -1,7 +1,6 @@
 import { stringToUint8Array } from 'uint8array-extras';
 import { beforeEach, describe, expect, test } from 'vitest';
 import PDFDocument from '../../lib/document';
-import PDFFontFactory from '../../lib/font_factory';
 import PDFSecurity from '../../lib/security';
 import { joinTokens, logData } from './helpers';
 
@@ -56,15 +55,14 @@ describe('acroform', () => {
     expect(docData).toContainChunk(expected);
   });
 
-  test('init no fonts', () => {
+  test('initializing with the document font defers output', () => {
     doc.addPage();
     const docData = logData(doc);
-    PDFFontFactory.open(doc, 'tests/fonts/Roboto-Regular.ttf');
     doc.initForm();
     expect(docData.length).toBe(0);
   });
 
-  test('init standard fonts', () => {
+  test('selects a field font different from the form default', () => {
     const expected = [
       '12 0 obj',
       joinTokens(
@@ -103,7 +101,7 @@ describe('acroform', () => {
     const docData = logData(doc);
     doc.registerFont('myfont1', globalThis.ROBOTO_DATA);
 
-    doc.font('Courier-Bold'); // establishes the default font
+    doc.font(globalThis.HELVETICA_OPTIONS.fontData);
     doc.initForm();
 
     doc
@@ -111,9 +109,9 @@ describe('acroform', () => {
       .fontSize(25)
       .text('Test Doc', 0, 20, { width: 612, align: 'center' });
     doc
-      .font('Courier')
+      .font(globalThis.DEFAULT_OPTIONS.font)
       .fontSize(16)
-      .text('Courier subheading', 0, 50, { width: 612, align: 'center' });
+      .text('Subheading', 0, 50, { width: 612, align: 'center' });
 
     doc
       .font('myfont1')
@@ -143,12 +141,26 @@ describe('acroform', () => {
   });
 
   describe('text format', () => {
+    test('keeps shared actions separate from field formats', () => {
+      doc.initForm();
+      const AA = Object.freeze({
+        E: { S: 'JavaScript', JS: new String('enter();') },
+      });
+      doc.formText('dollars', 20, 20, 50, 20, {
+        AA,
+        format: { type: 'number' },
+      });
+      const [field] = doc.page.annotations;
+      expect(field.data.AA.E).toBe(AA.E);
+      expect(String(field.data.AA.K.JS)).toContain('AFNumber_Keystroke');
+    });
+
     test('number', () => {
       const expected = [
         '10 0 obj',
-        '<<\n/FT /Tx\n/V 32.98\n/AA <<\n/K <<\n/S /JavaScript\n' +
-          '/JS (AFNumber_Keystroke\\(2,1,"MinusBlack",null,"$",true\\);)\n>>\n' +
-          '/F <<\n/S /JavaScript\n/JS (AFNumber_Format\\(2,1,"MinusBlack",null,"$",true\\);)\n>>\n>>\n' +
+        '<<\n/FT /Tx\n/V (32.98)\n/AA <<\n/K <<\n/S /JavaScript\n' +
+          '/JS (AFNumber_Keystroke\\(2,1,0,null,"$",true\\);)\n>>\n' +
+          '/F <<\n/S /JavaScript\n/JS (AFNumber_Format\\(2,1,0,null,"$",true\\);)\n>>\n>>\n' +
           '/T (dollars)\n/Subtype /Widget\n/F 4\n/Type /Annot\n/Rect [20 752 70 772]\n/Border [0 0 0]\n/C [0 0 0]\n>>',
         'endobj',
       ];
@@ -167,12 +179,42 @@ describe('acroform', () => {
       expect(docData.length).toBe(3);
       expect(docData).toContainChunk(expected);
     });
+    test.each([
+      ['MinusBlack', 0],
+      ['Red', 1],
+      ['ParensBlack', 2],
+      ['ParensRed', 3],
+    ])('number negStyle %s is passed as %i', (negStyle, index) => {
+      // AFNumber_Format compares negStyle with 0 to 3. Passed by name, it
+      // matched none of them and negative numbers were shown without a sign
+      doc.initForm();
+      doc.formText('dollars', 20, 20, 50, 20, {
+        format: { type: 'number', nDec: 2, negStyle, currency: '$' },
+      });
+      const [field] = doc.page.annotations;
+      expect(String(field.data.AA.K.JS)).toBe(
+        `AFNumber_Keystroke(2,1,${index},null,"$",true);`,
+      );
+      expect(String(field.data.AA.F.JS)).toBe(
+        `AFNumber_Format(2,1,${index},null,"$",true);`,
+      );
+    });
+
+    test('number with an unknown negStyle throws', () => {
+      doc.initForm();
+      expect(() =>
+        doc.formText('dollars', 20, 20, 50, 20, {
+          format: { type: 'number', negStyle: 'parensRed' },
+        }),
+      ).toThrow("Invalid number format negStyle 'parensRed'");
+    });
+
     test('date', () => {
       const expected = [
         '10 0 obj',
         '<<\n/FT /Tx\n/V (1999-12-31)\n/AA <<\n/K <<\n/S /JavaScript\n' +
-          '/JS (AFDate_KeystrokeEx\\(yyyy-mm-dd\\);)\n>>\n' +
-          '/F <<\n/S /JavaScript\n/JS (AFDate_Format\\(yyyy-mm-dd\\);)\n>>\n>>\n' +
+          '/JS (AFDate_KeystrokeEx\\("yyyy-mm-dd"\\);)\n>>\n' +
+          '/F <<\n/S /JavaScript\n/JS (AFDate_FormatEx\\("yyyy-mm-dd"\\);)\n>>\n>>\n' +
           '/T (date)\n/Subtype /Widget\n/F 4\n/Type /Annot\n/Rect [20 752 70 772]\n/Border [0 0 0]\n/C [0 0 0]\n>>',
         'endobj',
       ];
@@ -247,7 +289,6 @@ describe('acroform', () => {
     const expected = [
       '11 0 obj',
       '<<\n' +
-        '/fontSize 16\n' +
         '/FT /Tx\n' +
         '/DR <<\n' +
         '/Font <<\n' +
@@ -262,7 +303,6 @@ describe('acroform', () => {
         '/Rect [20 752 70 772]\n' +
         '/Border [0 0 0]\n' +
         '/C [0 0 0]\n' +
-        '/FontSize 16\n' +
         '>>',
       'endobj',
     ];
@@ -277,57 +317,32 @@ describe('acroform', () => {
     expect(docData).toContainChunk(expected);
   });
 
-  test('field heirarchy', () => {
-    const expected = [
-      '13 0 obj',
-      '<<\n/Parent 11 0 R\n/FT /Tx\n/T (leaf1)\n/Subtype /Widget\n/F 4\n/Type /Annot\n/Rect [10 742 210 782]\n/Border [0 0 0]\n/C [0 0 0]\n>>',
-      'endobj',
-      '14 0 obj',
-      '<<\n/Parent 11 0 R\n/FT /Tx\n/T (leaf2)\n/Subtype /Widget\n/F 4\n/Type /Annot\n/Rect [10 692 210 732]\n/Border [0 0 0]\n/C [0 0 0]\n>>',
-      'endobj',
-      '15 0 obj',
-      '<<\n/Parent 12 0 R\n/FT /Tx\n/T (leaf3)\n/Subtype /Widget\n/F 4\n/Type /Annot\n/Rect [10 642 210 682]\n/Border [0 0 0]\n/C [0 0 0]\n>>',
-      'endobj',
-    ];
-    const expected2 = [
-      '11 0 obj',
-      '<<\n/Parent 10 0 R\n/T (child1Field)\n/Kids [13 0 R 14 0 R]\n>>',
-      'endobj',
-      '12 0 obj',
-      '<<\n/Parent 10 0 R\n/T (child2Field)\n/Kids [15 0 R]\n>>',
-      'endobj',
-      '10 0 obj',
-      '<<\n/T (rootField)\n/Kids [11 0 R 12 0 R]\n>>',
-      'endobj',
-      '9 0 obj',
-      '<<\n/Fields [10 0 R]\n/NeedAppearances true\n/DA (/F1 0 Tf 0 g)\n/DR <<\n/Font <<\n/F1 8 0 R\n>>\n>>\n>>',
-      'endobj',
-    ];
-
+  test('field hierarchy', () => {
     const docData = logData(doc);
-
-    doc.font('Helvetica'); // establishes the default font
     doc.initForm();
 
-    let rootField = doc.formField('rootField');
-    let child1Field = doc.formField('child1Field', { Parent: rootField });
-    let child2Field = doc.formField('child2Field', { Parent: rootField });
-    doc.formText('leaf1', 10, 10, 200, 40, { Parent: child1Field });
-    doc.formText('leaf2', 10, 60, 200, 40, { Parent: child1Field });
-    doc.formText('leaf3', 10, 110, 200, 40, { Parent: child2Field });
+    const rootField = doc.formField('rootField');
+    const child1Field = doc.formField('child1Field', { parent: rootField });
+    const child2Field = doc.formField('child2Field', { parent: rootField });
+    doc.formText('leaf1', 10, 10, 200, 40, { parent: child1Field });
+    doc.formText('leaf2', 10, 60, 200, 40, { parent: child1Field });
+    doc.formText('leaf3', 10, 110, 200, 40, { parent: child2Field });
 
-    expect(docData.length).toBe(expected.length);
-    for (let idx = 0; idx < expected.length; ++idx) {
-      expect(docData[idx]).toBe(expected[idx]);
-    }
-
+    const [first, second, third] = doc.page.annotations;
     doc.end();
-
-    for (let idx = 0; idx < docData.length; ++idx) {
-      if (docData[idx] === expected2[0]) {
-        for (let jdx = 0; jdx < expected2.length; ++jdx) {
-          expect(docData[idx + jdx]).toBe(expected2[jdx]);
-        }
+    const dictionary = (ref) => docData[docData.indexOf(`${ref.id} 0 obj`) + 1];
+    expect(dictionary(doc._root.data.AcroForm)).toContain(
+      `/Fields [${rootField}]`,
+    );
+    expect(dictionary(rootField)).toContain(
+      `/Kids [${child1Field} ${child2Field}]`,
+    );
+    expect(dictionary(child1Field)).toContain(`/Kids [${first} ${second}]`);
+    expect(dictionary(child2Field)).toContain(`/Kids [${third}]`);
+    for (const child of [child1Field, child2Field]) {
+      expect(dictionary(child)).toContain(`/Parent ${rootField}`);
+      for (const leaf of child.data.Kids) {
+        expect(dictionary(leaf)).toContain(`/Parent ${child}`);
       }
     }
   });

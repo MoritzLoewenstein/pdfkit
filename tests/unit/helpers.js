@@ -111,8 +111,8 @@ function getCMap(bfrangeCandidate) {
       const sourceHex = (start + i).toString(16).padStart(4, '0');
       const targetHex = unicodeValues[i]?.replace(/[<>]/g, '') || '';
       if (targetHex) {
-        const char = String.fromCharCode(parseInt(targetHex, 16));
-        charMap.set(sourceHex, char);
+        const units = targetHex.match(/.{4}/g).map((hex) => parseInt(hex, 16));
+        charMap.set(sourceHex, String.fromCharCode(...units));
       }
     }
   });

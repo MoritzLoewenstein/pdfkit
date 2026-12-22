@@ -16,6 +16,20 @@ describe('table', () => {
     table.row(['A', 'B', 'C']);
     expect(table._columnWidths.length).toBe(3);
   });
+
+  test('a narrow cell draws both measured lines but anchors only the first', () => {
+    const document = new PDFDocument(globalThis.DEFAULT_OPTIONS);
+    const add = vi.spyOn(document, 'addNamedDestination');
+    const fragment = vi.spyOn(document, '_fragment');
+    document.table({
+      columnStyles: [30],
+      defaultStyle: { padding: 0, border: 0 },
+      data: [[{ text: 'aaa bbb', textOptions: { destination: 'cell' } }]],
+    });
+    expect(fragment.mock.calls.map(([line]) => line)).toEqual(['aaa', 'bbb']);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledWith('cell', 'XYZ', 72, 72, null);
+  });
 });
 
 describe('table fonts', () => {

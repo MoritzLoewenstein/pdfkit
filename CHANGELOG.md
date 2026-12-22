@@ -1,10 +1,13 @@
 ## pdfkit changelog
 
-### Unreleased
+### [v1.21.0] - 2026-12-23
 
-- Port upstream PDFKit fixes through November 24, 2026, while retaining the fork's Vite build, embedded-font defaults, and Web Streams output.
+- Port applicable upstream PDFKit fixes through December 21, 2026 (`foliojs/pdfkit` `ee3ae32`), while retaining the fork's Vite build, embedded-font defaults, and Web Streams output.
+- Escape untrusted PostScript font names, scale missing glyphs correctly, preserve copied ligatures and omit PDF/A-only font data from PDF/UA.
+- Fix wrapping, ellipses, columns, mirrored margins, text destinations, outline counts and transformations on buffered pages. Preserve gradients and patterns across pages and transformations.
+- Add `textColor` for free text annotations and fix annotation descriptions, line placement, numeric field formatting, attachment checksums, PNG transparency and XMP modification dates.
 - Restore PNG and JPEG embedding, attachments, compression, and password protection without Node.js polyfills. Add object streams, page labels and layout, outline destinations, `onPageAdded`, and named output helpers.
-- Remove RC4-based password protection. Password options require explicit `pdfVersion: '1.7ext3'`; older versions remain available without encryption.
+- Remove RC4-based password protection. Password options require explicit `pdfVersion: '1.7ext8'` (AES-256 revision 6) or `'1.7ext3'` (revision 5); older versions remain available without encryption.
 - Default to PDF 1.7 for ordinary documents and PDF 1.4 for PDF/A-1.
 - Improve text wrapping, spacing and decorations, font subsetting, tagged links and tables, form fields, SVG paths, and PDF/A metadata. Add repeating table headers and image placement options.
 

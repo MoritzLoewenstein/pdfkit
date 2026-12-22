@@ -26,10 +26,6 @@ export default defineConfig(({ isSsrBuild }) => ({
         test: {
           setupFiles: ['tests/unit/setupTests.js'],
           include: ['tests/unit/**/*.{test,spec}.js'],
-          exclude: [
-            'tests/unit/acroform.spec.js',
-            'tests/unit/annotations.spec.js',
-          ],
           name: 'unit',
           environment: 'node',
         },

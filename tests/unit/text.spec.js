@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { stringToUint8Array } from 'uint8array-extras';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import PDFDocument from '../../lib/document';
@@ -24,10 +25,135 @@ describe('Text', () => {
       expect(docData).toContainText({ text: 'simple text' });
     });
 
-    test('with destination', () => {
-      // just check that there is no exception
-      document.text('simple text', { destination: 'anchor' });
+    test('wrapped and continued text preserves the first destination', () => {
+      const add = vi.spyOn(document, 'addNamedDestination');
+      const first = document.page;
+      const options = { width: 55, destination: 'section', continued: true };
+      document.text('First Second', 72, 700, options);
+      document.text(' more');
+      expect(document.page).not.toBe(first);
+      expect(add).toHaveBeenCalledTimes(1);
+      expect(add).toHaveBeenCalledWith('section', 'XYZ', 72, 700, null);
+      expect(options.destination).toBe('section');
     });
+
+    test('empty text has zero width with character spacing', () => {
+      expect(document.widthOfString('', { characterSpacing: 2 })).toBe(0);
+    });
+
+    test.each([
+      ['Jane Walker', {}, 'Jane Walker'],
+      ['JaneWalker', {}, 'JaneWalker'],
+      ['Jane Walker', { ellipsis: true }, 'Jane…'],
+      ['JaneWalker', { ellipsis: true }, 'JaneW…'],
+      ['Jane Walker', { ellipsis: true, indent: 30 }, '…'],
+      ['Jane', { ellipsis: true }, 'Jane'],
+    ])('draws a single line for %s with %j', (text, options, expected) => {
+      const fragment = vi.spyOn(document, '_fragment');
+      document.text(text, { width: 44, lineBreak: false, ...options });
+      expect(fragment.mock.calls.map(([line]) => line)).toEqual([expected]);
+    });
+
+    test('a continued segment can turn wrapping back on and split a long word', () => {
+      const fragment = vi.spyOn(document, '_fragment');
+      document.text('A ', { width: 44, lineBreak: false, continued: true });
+      document.text('JaneWalker', { lineBreak: true });
+      expect(fragment.mock.calls.map(([line]) => line)).toEqual([
+        'A ',
+        'Jane',
+        'Walker',
+      ]);
+    });
+
+    test('a wrapped Arabic line starts with its first visible glyph', () => {
+      document.font(readFileSync('tests/fonts/NotoKufiArabic-Subset.ttf'), 12);
+      const features = ['rtla'];
+      const [[space]] = document._font.encode(' ', features);
+      const content = vi.spyOn(document, 'addContent');
+      document.text('هذا نص عربي', { width: 60, align: 'right', features });
+      const lines = content.mock.calls
+        .map(([operator]) => operator)
+        .filter((operator) => operator.endsWith(' TJ'));
+      expect(lines).toHaveLength(2);
+      const glyphs = [...lines[0].matchAll(/<([0-9a-f]+)>/g)].flatMap(
+        ([, hex]) => hex.match(/.{4}/g),
+      );
+      expect(glyphs).toHaveLength(6);
+      expect(glyphs[0]).not.toBe(space);
+      expect(glyphs).toContain(space);
+    });
+
+    test('negative spacing can justify a line narrower than its natural width', () => {
+      const lineTo = vi.spyOn(document, 'lineTo');
+      const width = document.widthOfString('aaa aaa aaa') - 2;
+      const options = {
+        width,
+        align: 'justify',
+        wordSpacing: -4,
+        underline: true,
+      };
+      const text = 'aaa aaa aaa aaa';
+      expect(document.boundsOfString(text, options).width).toBeCloseTo(width);
+      document.text(text, 50, 50, options);
+      expect(lineTo.mock.calls[0][0]).toBeCloseTo(50 + width);
+    });
+
+    test('centering and underlining ignore the trailing wrap separator', () => {
+      const moveTo = vi.spyOn(document, 'moveTo');
+      const lineTo = vi.spyOn(document, 'lineTo');
+      const width = document.widthOfString('hello');
+      document.text('hello world', 50, 50, {
+        width: 60,
+        align: 'center',
+        underline: true,
+      });
+      expect(moveTo.mock.calls[0][0]).toBeCloseTo(80 - width / 2);
+      expect(lineTo.mock.calls[0][0]).toBeCloseTo(80 + width / 2);
+    });
+
+    test('a continuation counts each word gap just once', () => {
+      const fragment = vi.spyOn(document, '_fragment');
+      const lineTo = vi.spyOn(document, 'lineTo');
+      document.text('a b ', 50, 50, {
+        wordSpacing: 5,
+        continued: true,
+        underline: true,
+      });
+      document.text('c');
+      expect(fragment.mock.calls[1][1]).toBeCloseTo(
+        50 + document.widthOfString('a b ') + 10,
+      );
+      expect(lineTo.mock.calls[0][0]).toBeCloseTo(fragment.mock.calls[1][1]);
+    });
+
+    test('columns resume below the tallest column after a continuation', () => {
+      const lh = document.currentLineHeight(true);
+      const options = { width: 300, columns: 2, height: 4 * lh };
+      const text = '1\n2\n3\n4\n5\n6';
+      expect(document.boundsOfString(text, options).height).toBeCloseTo(4 * lh);
+      const top = document.y;
+      document.text(text, { ...options, continued: true });
+      expect(document.y).toBeCloseTo(top + lh);
+      document.text(' end');
+      expect(document.y).toBeCloseTo(top + 4 * lh);
+    });
+
+    test.each([72, 100])(
+      'tracks mirrored margins without moving explicit offsets (x=%i)',
+      (x) => {
+        const first = document.page;
+        document.on('pageAdded', () => {
+          document.page.margins.left = 30;
+          document.x = 30;
+        });
+        document.text('next', x, first.maxY() - 1, { width: 300, columns: 2 });
+        expect(document.page).not.toBe(first);
+        expect(document.x).toBe(x === 72 ? 30 : x);
+        expect(document.y).toBeCloseTo(
+          document.page.margins.top + document.currentLineHeight(true),
+        );
+      },
+    );
 
     test.skip('with content ending after page right margin', () => {
       const docData = logData(document);
@@ -184,7 +310,7 @@ Q
         3 * height,
       );
       document.text(text, options);
-      expect(fragment.mock.calls[0][0]).toBe('one two\n');
+      expect(fragment.mock.calls[0][0]).toBe('one two');
       expect(fragment.mock.calls.at(-1)[2]).toBeCloseTo(top + 2 * height);
     });
 

@@ -35,6 +35,17 @@ describe('PDFMetadata', () => {
 });
 
 describe('document information in XMP', () => {
+  test('mirrors a valid ModDate in UTC to the second', () => {
+    const doc = new PDFDocument({
+      ...globalThis.DEFAULT_OPTIONS,
+      info: { ModDate: new Date('2026-01-02T04:04:05.678+01:00') },
+    });
+    doc.end();
+    expect(doc.metadata.getXML()).toContain(
+      '<xmp:ModifyDate>2026-01-02T03:04:05Z</xmp:ModifyDate>',
+    );
+  });
+
   test('escapes metadata values, keeps raw XML, and writes the UTF-8 length', () => {
     const value =
       '中文 😀 R&D <draft> "quoted" \'text\' &amp; ]]>\r\n\t\u0000\uD800';

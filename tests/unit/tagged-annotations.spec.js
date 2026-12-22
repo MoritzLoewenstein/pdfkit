@@ -66,7 +66,7 @@ describe('Annotations and structure', () => {
     expect(annot.data).not.toHaveProperty('structParent');
     expect(data).toContainChunk([
       `${annot.id} 0 obj`,
-      /\/Contents \(\)\n\/Type \/Annot[\s\S]*\/StructParent \d+/,
+      /\/Contents \(Example website\)\n\/Type \/Annot[\s\S]*\/StructParent \d+/,
       'endobj',
     ]);
     expect(data).toContainChunk([
@@ -74,6 +74,21 @@ describe('Annotations and structure', () => {
       new RegExp(`/Type /OBJR\\s+/Obj ${annot}\\s+/Pg ${page}`),
       'endobj',
     ]);
+  });
+
+  test('describes tagged links without Alt using the linked text or target', () => {
+    doc.addStructure(
+      doc.struct('Link', () =>
+        doc.text('Read more', { link: 'https://example.com/' }),
+      ),
+    );
+    const pageLink = doc.struct('Link');
+    doc.addStructure(pageLink);
+    doc.link(10, 20, 30, 40, 0, { structParent: pageLink });
+    expect(
+      doc.page.annotations.map(({ data }) => String(data.Contents)),
+    ).toEqual(['Read more', 'Page 1']);
+    doc.end();
   });
 
   test('tags the link from an ended closure but not the next continued span', () => {
@@ -96,6 +111,7 @@ describe('Annotations and structure', () => {
     const [annot] = annotations;
     const link = doc.getStructParentTree().get(annot.data.StructParent);
     expect(link.data.S).toBe('Link');
+    expect(String(annot.data.Contents)).toBe('Example website');
     expect(data).toContainChunk([
       `${link.id} 0 obj`,
       new RegExp(

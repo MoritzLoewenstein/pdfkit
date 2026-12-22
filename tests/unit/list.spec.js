@@ -17,6 +17,21 @@ describe('List', () => {
   });
 
   describe('list', () => {
+    test.each(['bullet', 'numbered'])(
+      'a %s list sets its destination once at the first item body',
+      (listType) => {
+        const add = vi.spyOn(document, 'addNamedDestination');
+        document.list(['First', 'Second'], 72, 700, {
+          listType,
+          textIndent: 20,
+          destination: 'items',
+        });
+
+        expect(add).toHaveBeenCalledTimes(1);
+        expect(add).toHaveBeenCalledWith('items', 'XYZ', 92, 700, null);
+      },
+    );
+
     test('with simple content', () => {
       const docData = logData(document);
 

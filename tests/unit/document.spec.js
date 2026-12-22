@@ -3,6 +3,58 @@ import PDFDocument from '../../lib/document';
 import { logData } from './helpers';
 
 describe('PDFDocument', () => {
+  test.each([
+    ['1.7ext3', 3],
+    ['1.7ext8', 8],
+  ])('declares the Adobe extension for %s', (pdfVersion, ExtensionLevel) => {
+    const doc = new PDFDocument({ ...globalThis.DEFAULT_OPTIONS, pdfVersion });
+    expect(doc._root.data.Extensions).toEqual({
+      ADBE: { BaseVersion: '1.7', ExtensionLevel },
+    });
+  });
+
+  test('switchToPage restores each page transform and saved graphics state', () => {
+    const doc = new PDFDocument({
+      ...globalThis.DEFAULT_OPTIONS,
+      bufferPages: true,
+    });
+    doc.save().translate(50, 50);
+    doc.addPage({ size: [612, 600] });
+    doc.save().translate(30, 30);
+    for (const index of [0, 1]) {
+      doc.switchToPage(index);
+      doc.link(10, 10, 100, 20, 0);
+      doc.restore().link(10, 10, 100, 20, 0);
+      const top = index === 0 ? 792 : 600;
+      const shift = index === 0 ? 50 : 30;
+      const [translated, restored] = doc.page.annotations;
+      expect(translated.data.Rect).toEqual([
+        10 + shift,
+        top - 30 - shift,
+        110 + shift,
+        top - 10 - shift,
+      ]);
+      expect(restored.data.Rect).toEqual([10, top - 30, 110, top - 10]);
+    }
+    doc.end();
+  });
+
+  test.each([true, false])(
+    'counts visible outline descendants when expanded is %s',
+    (expanded) => {
+      const doc = new PDFDocument(globalThis.DEFAULT_OPTIONS);
+      const chapter = doc.outline.addItem('Chapter', { expanded });
+      const section = chapter.addItem('Section', { expanded: true });
+      section.addItem('First');
+      chapter.addItem('Closed').addItem('Hidden');
+      doc.end();
+      expect(doc.outline.outlineData.Count).toBe(expanded ? 4 : undefined);
+      expect(chapter.outlineData.Count).toBe(expanded ? 3 : -3);
+      expect(section.outlineData.Count).toBe(1);
+      expect(chapter.children[1].outlineData.Count).toBe(-1);
+    },
+  );
+
   describe('font option', () => {
     let fontSpy;
 

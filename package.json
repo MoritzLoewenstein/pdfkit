@@ -10,7 +10,7 @@
     "document",
     "vector"
   ],
-  "version": "0.100.177",
+  "version": "1.21.0",
   "homepage": "http://pdfkit.org/",
   "author": {
     "name": "Devon Govett",
@@ -47,7 +47,7 @@
     "fflate": "^0.8.3",
     "fontkit": "^3.0.0",
     "linebreak": "^2.1.0",
-    "png-js": "^3.0.0",
+    "png-js": "^3.2.0",
     "uint8array-extras": "^1.6.0"
   },
   "scripts": {

@@ -201,8 +201,8 @@ importers:
         specifier: ^2.1.0
         version: 2.1.0
       png-js:
-        specifier: ^3.0.0
-        version: 3.0.0
+        specifier: ^3.2.0
+        version: 3.2.0
       uint8array-extras:
         specifier: ^1.6.0
         version: 1.6.0
@@ -1183,8 +1183,8 @@ packages:
     resolution: {integrity: sha512-o8mkY4E/+LNUf6LzX96ht6k6CEDi65k9G2rjMtBe9Oo+VPKSvl+0GKHuH/AlG+GA5LPG/i5hrekkxUc3s2HU+Q==}
     hasBin: true
 
-  png-js@3.0.0:
-    resolution: {integrity: sha512-4cXXV2NPgaYdSpa/HrA3bdB9/eJrJppUW2kCYpQkmWOY9/J0B2tKa0EsDymImaDZidoV7hnp8Qx6W6vqodDXwg==}
+  png-js@3.2.0:
+    resolution: {integrity: sha512-lIzLljIegb24uAu6BSvetgOpkzCRCi7P80R7CYQpdywbjR3/PDxi7mCode4+e5gLx4Bw1RxycMHNVAVHe9NmHQ==}
     engines: {node: '>=18'}
 
   pngjs@3.4.0:
@@ -2199,7 +2199,7 @@ snapshots:
     dependencies:
       pngjs: 6.0.0
 
-  png-js@3.0.0:
+  png-js@3.2.0:
     dependencies:
       fflate: 0.8.3
 

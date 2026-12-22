@@ -19,6 +19,46 @@ describe('Annotations', () => {
     });
   });
 
+  test('maps both line endpoints and bounds a reversed line', () => {
+    document.translate(15, 30).scale(2);
+    document.lineAnnotation(60, 15, 10, 35, { Contents: 'Check this' });
+    const [line] = document.page.annotations;
+    expect(line.data.L).toEqual([135, 732, 35, 692]);
+    expect(line.data.Rect).toEqual([35, 692, 135, 732]);
+    expect(String(line.data.Contents)).toBe('Check this');
+  });
+
+  test.each([
+    'highlight',
+    'underline',
+    'strike',
+    'rectAnnotation',
+    'ellipseAnnotation',
+  ])('%s preserves the popup text as a PDF string', (method) => {
+    const data = logData(document);
+    document[method](10, 20, 30, 40, { Contents: 'Note' });
+    expect(data.join('\n')).toContain('/Contents (Note)');
+  });
+
+  test.each([
+    ['red', '1 0 0 rg'],
+    ['ink', '0 1 0.78 0.09 k'],
+    [undefined, ''],
+  ])(
+    'sets free text color %s independently of the background',
+    (textColor, appearance) => {
+      document.addSpotColor('ink', 0, 100, 78, 9);
+      document.textAnnotation(10, 20, 30, 40, 'Note', {
+        textColor,
+        color: 'white',
+      });
+      const [note] = document.page.annotations;
+      expect(String(note.data.DA)).toBe(appearance);
+      expect(note.data.C).toEqual([1, 1, 1]);
+      expect(note.data).not.toHaveProperty('textColor');
+    },
+  );
+
   describe('link', () => {
     test('using page index', () => {
       document.addPage();

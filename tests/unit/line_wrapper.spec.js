@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import PDFDocument from '../../lib/document';
 import LineWrapper from '../../lib/line_wrapper';
 
@@ -11,6 +11,87 @@ describe('LineWrapper', () => {
       compress: false,
       margin: 0,
     });
+  });
+
+  test('only remeasures joined words when shaping could avoid a wrap', () => {
+    document.font(globalThis.ROBOTO_DATA, 11);
+    const features = ['kern'];
+    const width = document.widthOfString('Jane Taylor', { features });
+    expect(width).toBeLessThan(
+      document.widthOfString('Jane ', { features }) +
+        document.widthOfString('Taylor', { features }),
+    );
+    for (const [available, expected] of [
+      [200, ['Jane Taylor']],
+      [width + 0.001, ['Jane Taylor']],
+      [width - 0.1, ['Jane ', 'Taylor']],
+    ]) {
+      const options = { features, width: available };
+      const wrapper = new LineWrapper(document, options);
+      const widths = vi.spyOn(wrapper, 'wordWidth');
+      const lines = [];
+      wrapper.on('line', (line) => lines.push(line));
+      wrapper.wrap('Jane Taylor', options);
+      expect(lines).toEqual(expected);
+      if (available === 200)
+        expect(widths.mock.calls).toEqual([['Jane '], ['Taylor']]);
+    }
+  });
+
+  test.each([1, 17, 31, 60])(
+    'keeps surrogate pairs intact at width %i',
+    (width) => {
+      const text = '𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ'.repeat(5);
+      for (const ellipsis of [false, true]) {
+        const options = {
+          width,
+          characterSpacing: 2,
+          lineBreak: !ellipsis,
+          ellipsis,
+        };
+        const wrapper = new LineWrapper(document, options);
+        const lines = [];
+        wrapper.on('line', (line) => lines.push(line));
+        wrapper.wrap(text, options);
+        for (const line of lines) expect(line.isWellFormed()).toBe(true);
+        if (!ellipsis) expect(lines.join('')).toBe(text);
+        else if (width > document.widthOfString('…') + 2) {
+          expect(lines).toHaveLength(1);
+          expect(lines[0]).toMatch(/…$/);
+        }
+      }
+    },
+  );
+
+  test.each([0.001, -0.1])(
+    'reserves the visible hyphen width at offset %s',
+    (offset) => {
+      document.font(globalThis.ROBOTO_DATA);
+      const options = { width: document.widthOfString('a computer-') + offset };
+      const wrapper = new LineWrapper(document, options);
+      const lines = [];
+      wrapper.on('line', (line) => lines.push(line.trimEnd()));
+      wrapper.wrap('a computer\u00adscreen', options);
+      expect(lines).toEqual(
+        offset > 0 ? ['a computer-', 'screen'] : ['a', 'computer-', 'screen'],
+      );
+    },
+  );
+
+  test('checks column capacity before drawing a paragraph’s last word', () => {
+    const height = document.currentLineHeight(true);
+    const options = { width: 110, columns: 2, columnGap: 10, height };
+    const wrapper = new LineWrapper(document, options);
+    const lines = [];
+    wrapper.on('line', (line) => {
+      lines.push([line.trim(), document.x, document.y]);
+      document.y += height;
+    });
+    wrapper.wrap('First Second\nThird', options);
+    expect(lines).toEqual([
+      ['First', 0, 0],
+      ['Second', 60, 0],
+    ]);
   });
 
   test('ellipsis is present only on last line of multiline text', () => {
@@ -159,11 +240,12 @@ describe('LineWrapper', () => {
   });
 
   test('emits columnBreak then pageBreak on overflow', () => {
+    // the columns start at the top of the page
+    const wrapper = new LineWrapper(document, { width: 300, columns: 2 });
+
     // Set near bottom so first line triggers a section change immediately
     const lh = document.currentLineHeight(true);
     document.y = document.page.maxY() - lh + 0.5;
-
-    const wrapper = new LineWrapper(document, { width: 300, columns: 2 });
 
     let columnBreaks = 0;
     let pageBreaks = 0;

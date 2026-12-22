@@ -210,11 +210,20 @@ capitalized.
 
 ## Encryption and Access Privileges
 
-To encrypt a PDF or set access permissions, explicitly set `pdfVersion: '1.7ext3'`
-(PDF 1.7 Extension Level 3, AES-256 revision 5). Supplying a non-empty user or
-owner password with any other version, including the default PDF 1.7, throws an
-error. Older versions remain available for unencrypted output. PDF/A does not
-allow encryption.
+To encrypt a PDF or set access permissions, explicitly set `pdfVersion` to one
+of these PDF 1.7 extension levels:
+
+- `1.7ext8` (Extension Level 8, AES-256 revision 6) is recommended. It hashes
+  passwords with at least 64 rounds of AES and SHA-2 and requires Adobe Acrobat X
+  or later, or another current viewer.
+- `1.7ext3` (Extension Level 3, AES-256 revision 5) is available for compatibility.
+  It uses a single SHA-256 hash, which makes password guessing faster. PDF 2.0
+  deprecates revision 5.
+
+Both revisions truncate passwords to 127 UTF-8 bytes. Supplying a non-empty
+user or owner password with any other version, including the default PDF 1.7,
+throws an error. Older versions remain available for unencrypted output.
+PDF/A does not allow encryption.
 
 To enable encryption, provide a user password when creating the `PDFDocument` in `options` object.
 The PDF file will be encrypted when a user password is provided, and users will be prompted to enter

@@ -42,6 +42,20 @@ function drawOrientations(doc, heading, options, boxSize, documentOverride) {
 }
 
 describe('images', () => {
+  test('indexed PNG transparency', () =>
+    runDocTest({ size: [330, 180], margin: 0 }, (doc) => {
+      doc.rect(0, 0, 330, 180).fill('#8bb8da');
+      doc.image(fixture('images/pallete-transparent-white-1bit.png'), 20, 20, {
+        width: 290,
+        height: 80,
+      });
+      doc.image(
+        fixture('images/pngsuite-palette-transparent-white.png'),
+        20,
+        120,
+      );
+    }));
+
   test('orientation', () =>
     runDocTest((doc) =>
       drawOrientations(

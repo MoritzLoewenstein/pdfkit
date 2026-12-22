@@ -12,6 +12,31 @@ describe('Gradient', function () {
     });
   });
 
+  test('sorts stops and extends the first color back to zero', () => {
+    const data = logData(document);
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0.75, 'red').stop(1, 'green').stop(0.25, 'blue');
+    document.rect(0, 0, 300, 300).fill(gradient);
+    expect(data.join('\n')).toContain('/Bounds [0.25 0.75]');
+    expect(data.join('\n')).toContain('/C0 [0 0 1]\n/C1 [0 0 1]');
+  });
+
+  test('registers reused gradients on each page and resizes opacity masks', () => {
+    const gradient = document.linearGradient(0, 0, 300, 0);
+    gradient.stop(0, 'red', 0.5).stop(1, 'blue');
+    document.rect(0, 0, 300, 300).fill(gradient);
+    const pattern = document.page.patterns[gradient.id];
+    document.addPage().rect(0, 0, 300, 300).fill(gradient);
+    expect(document.page.patterns[gradient.id]).toBe(pattern);
+    document
+      .addPage({ size: [800, 792] })
+      .rect(0, 0, 300, 300)
+      .fill(gradient);
+    expect(document.page.patterns[gradient.id].data.BBox).toEqual([
+      0, 0, 800, 792,
+    ]);
+  });
+
   test('Multiple stops', () => {
     const docData = logData(document);
     const gradient = document.linearGradient(0, 0, 300, 0);

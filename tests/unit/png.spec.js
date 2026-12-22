@@ -119,7 +119,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
+      Mask: [65535, 65535, 65535, 65535, 65535, 65535],
       DecodeParms: expect.any(PDFReference),
     });
 
@@ -309,7 +309,7 @@ describe('PNGImage', () => {
     });
   });
 
-  test('Grayscale black transparent', () => {
+  test('Grayscale transparent sample 15 (4-bit)', () => {
     // ImageWidth = 32
     // ImageHeight = 32
     // BitDepth = 4
@@ -333,7 +333,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [0, 0],
+      Mask: [15, 15],
       DecodeParms: expect.any(PDFReference),
     });
 
@@ -369,7 +369,7 @@ describe('PNGImage', () => {
       Subtype: 'Image',
       Type: 'XObject',
       Width: 32,
-      Mask: [255, 255],
+      Mask: [65535, 65535],
       DecodeParms: expect.any(PDFReference),
     });
 
