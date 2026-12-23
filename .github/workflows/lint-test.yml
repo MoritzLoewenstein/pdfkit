@@ -40,4 +40,6 @@ jobs:
         run: pnpm run test:coverage
 
       - name: Check package entry points
-        run: pnpm build && pnpm run test:package
+        run: |
+          pnpm add --save-dev --ignore-scripts @moritzloewenstein/svg-pdf@0.2.0
+          pnpm build && pnpm run test:package

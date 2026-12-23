@@ -41,6 +41,10 @@
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
+  "peerDependencies": { "@moritzloewenstein/svg-pdf": "^0.2.0" },
+  "peerDependenciesMeta": {
+    "@moritzloewenstein/svg-pdf": { "optional": true }
+  },
   "dependencies": {
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",
@@ -83,9 +87,10 @@
       "onFail": "error"
     }
   },
-  "files": ["dist"],
+  "files": ["dist", "types/svg.d.ts"],
   "module": "./dist/pdfkit.js",
   "exports": {
+    "./svg": { "types": "./types/svg.d.ts", "import": "./dist/svg.js" },
     ".": {
       "import": {
         "node": "./dist/pdfkit.node.js",

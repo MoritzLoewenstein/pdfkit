@@ -6,6 +6,20 @@ This is a personal wip fork of the [pdfkit project](https://github.com/foliojs/p
 
 A JavaScript PDF generation library for Node and the browser.
 
+## Vector SVG
+
+Install `@moritzloewenstein/svg-pdf@^0.2.0` alongside PDFKit for SVG rendering. The root import works without it. Use a document with a loaded font for text. The optional `font(family, weight, style)` callback selects a registered font by name.
+
+```js
+import { renderSvg } from '@moritzloewenstein/pdfkit/svg';
+
+const warnings = renderSvg(doc, '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg>', {
+  x: 72, y: 72, width: 40, height: 40
+});
+```
+
+Placement uses points. Drawing is synchronous and returns warning strings. Use self-contained markup: the renderer skips external images and does not need a browser DOM.
+
 ## Description
 
 PDFKit is a PDF document generation library for Node and the browser that makes creating complex, multi-page, printable

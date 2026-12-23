@@ -14,9 +14,13 @@ export default defineConfig(({ isSsrBuild }) => ({
         }
       : {
           lib: {
-            entry: resolve(__dirname, 'lib/document.js'),
+            entry: {
+              pdfkit: resolve(__dirname, 'lib/document.js'),
+              svg: resolve(__dirname, 'lib/svg.ts'),
+            },
             formats: ['es'],
           },
+          rolldownOptions: { external: ['@moritzloewenstein/svg-pdf'] },
         }),
   },
   test: {
