@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> These examples have moved to [pdf-engines](https://github.com/MoritzLoewenstein/pdf-engines/tree/main/packages/pdfkit/examples).
+
 # Running the PDFKit examples
 
 Install dependencies and run `pnpm run build` from the repository root before

@@ -1,6 +1,5 @@
-## Note
-
-This is a personal wip fork of the [pdfkit project](https://github.com/foliojs/pdfkit). Dont expect a working library (yet).
+> [!IMPORTANT]
+> Development of `@moritzloewenstein/pdfkit` has moved to [pdf-engines/packages/pdfkit](https://github.com/MoritzLoewenstein/pdf-engines/tree/main/packages/pdfkit). Please open [issues](https://github.com/MoritzLoewenstein/pdf-engines/issues) and pull requests there. The npm package name is unchanged.
 
 # PDFKit
 

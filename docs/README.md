@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> This guide has moved to [pdf-engines](https://github.com/MoritzLoewenstein/pdf-engines/tree/main/packages/pdfkit/docs).
+
 # PDFKit Guide
 
 The website and PDF guide are generated from the Markdown files in this
