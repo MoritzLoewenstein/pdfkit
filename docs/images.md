@@ -1,5 +1,7 @@
 # Images in PDFKit
 
+For SVG markup, use [SVG documents](vector.md#svg-documents) instead of `doc.image()`.
+
 Pass a `Uint8Array` or a base64 data URL to the `image` method along with any
 options. PDFKit supports JPEG and PNG. To load an image from a URL in a browser,
 fetch it first and pass the response bytes (`new Uint8Array(await response.arrayBuffer())`).

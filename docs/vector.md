@@ -51,6 +51,9 @@ syntax like this.
 The PDFKit SVG parser supports all of the command types supported by SVG, so
 any valid SVG path you throw at it should work as expected.
 
+For a complete `<svg>` element rather than a path's `d` attribute, see
+[SVG documents](#svg-documents).
+
 ## Shape helpers
 
 PDFKit also includes some helpers that make defining common shapes much
@@ -338,6 +341,40 @@ The result of this example is the following:
 
 If you want to "unclip", you can use the `save` method before the clipping,
 and then use `restore` to retrieve access to the whole page.
+
+## SVG documents
+
+Use `renderSvg` to draw SVG markup directly into a PDF. Shapes stay sharp
+when you zoom in, and text remains selectable. The renderer works in Node
+and browsers without a DOM or canvas.
+
+Install the optional renderer alongside PDFKit. You can skip this step if
+you only use `doc.path()`.
+
+```sh
+npm install @moritzloewenstein/svg-pdf@^0.2.0
+```
+
+Pass your PDF document, the SVG string and a placement box in PDF points.
+This example places the box 72 points from the top and left edges of the page.
+
+```js
+import { renderSvg } from '@moritzloewenstein/pdfkit/svg';
+
+const svg = `<svg viewBox="0 0 120 40">
+  <circle cx="20" cy="20" r="16" fill="#4183c4"/>
+  <text x="44" y="26" font-size="16">PDFKit</text>
+</svg>`;
+
+const warnings = renderSvg(doc, svg, {
+  x: 72, y: 72, width: 240, height: 80
+});
+```
+
+`renderSvg` draws synchronously and returns an array of warning strings.
+Keep the SVG self-contained: the renderer skips external images and reports
+them in `warnings`. To choose a registered font for SVG text, pass a
+`font(family, weight, style)` callback that returns the font's registered name.
 
 That's it for vector graphics in PDFKit. Now let's move on to learning about
 PDFKit's text support!
