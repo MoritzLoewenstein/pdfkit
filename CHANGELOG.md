@@ -1,5 +1,9 @@
 ## pdfkit changelog
 
+### [v1.22.0] - 2026-12-23
+
+- Draw SVG markup as PDF vectors and selectable text with `renderSvg` from `@moritzloewenstein/pdfkit/svg`. Install `@moritzloewenstein/svg-pdf@^0.2.0` only if you use this entry point. See the [SVG guide](https://pdfkit.moritzloewenstein.com/docs/vector.html#svg-documents).
+
 ### [v1.21.0] - 2026-12-23
 
 - Port applicable upstream PDFKit fixes through December 21, 2026 (`foliojs/pdfkit` `ee3ae32`), while retaining the fork's Vite build, embedded-font defaults, and Web Streams output.
